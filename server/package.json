@@ -10,10 +10,13 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "migrate:up": "node scripts/migrate.js up",
+    "migrate:down": "node scripts/migrate.js down"
   },
   "dependencies": {
     "express": "5.3.0",
+    "node-pg-migrate": "9.0.1",
     "pg": "8.23.1"
   },
   "devDependencies": {
