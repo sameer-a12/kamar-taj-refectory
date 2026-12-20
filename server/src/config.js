@@ -4,8 +4,12 @@ try {
   if (err.code !== 'ENOENT') throw err;
 }
 
+function isTestEnv(env) {
+  return Boolean(env.VITEST);
+}
+
 export function pickDatabaseUrl(env) {
-  const underTest = Boolean(env.VITEST);
+  const underTest = isTestEnv(env);
   const name = underTest ? 'TEST_DATABASE_URL' : 'DATABASE_URL';
   const url = env[name];
 
@@ -40,7 +44,7 @@ function requireEnv(env, name) {
 
 export const config = {
   port: Number(process.env.PORT) || 4100,
-  isTest: Boolean(process.env.VITEST),
+  isTest: isTestEnv(process.env),
   databaseUrl: pickDatabaseUrl(process.env),
   sessionSecret: requireEnv(process.env, 'SESSION_SECRET'),
 };
