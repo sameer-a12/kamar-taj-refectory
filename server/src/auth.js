@@ -2,6 +2,8 @@ import { query } from './db.js';
 
 export const BCRYPT_COST = 12;
 
+export const ROLES = ['student', 'staff', 'admin'];
+
 export function toPublicUser(row) {
   return {
     id: row.id,
@@ -38,4 +40,27 @@ export async function requireAuth(req, res, next) {
 
   req.user = toPublicUser(rows[0]);
   next();
+}
+
+export function requireRole(...roles) {
+  if (roles.length === 0) {
+    throw new Error('requireRole needs at least one role.');
+  }
+  for (const role of roles) {
+    if (!ROLES.includes(role)) {
+      throw new Error(`requireRole got an unknown role: ${JSON.stringify(role)}.`);
+    }
+  }
+
+  return (req, res, next) => {
+    if (!req.user) {
+      res.status(401).json({ error: 'Not logged in' });
+      return;
+    }
+    if (!roles.includes(req.user.role)) {
+      res.status(403).json({ error: 'You do not have access to this' });
+      return;
+    }
+    next();
+  };
 }
