@@ -102,6 +102,19 @@ describe('POST /api/auth/login', () => {
     expect(noBody.status).toBe(400);
     expect(noBody.body).toEqual({ error: 'Username and password are required' });
   });
+
+  it('gives a new session cookie on a second login and keeps only one session row', async () => {
+    const agent = request.agent(createApp());
+
+    const first = await loginAs(agent);
+    const second = await loginAs(agent);
+    const firstCookie = sessionCookie(first).split(';')[0];
+    const secondCookie = sessionCookie(second).split(';')[0];
+
+    expect(second.status).toBe(200);
+    expect(secondCookie).not.toBe(firstCookie);
+    expect(await countSessions()).toBe(1);
+  });
 });
 
 describe('GET /api/auth/me', () => {
@@ -117,6 +130,19 @@ describe('GET /api/auth/me', () => {
     const me = await agent.get('/api/auth/me');
     expect(me.status).toBe(200);
     expect(me.body).toEqual(login.body);
+  });
+
+  it('returns 401 and deletes the session when the user no longer exists', async () => {
+    const agent = request.agent(createApp());
+    await loginAs(agent);
+    expect(await countSessions()).toBe(1);
+
+    await pool.query('DELETE FROM users WHERE id = $1', [studentId]);
+    const me = await agent.get('/api/auth/me');
+
+    expect(me.status).toBe(401);
+    expect(me.body).toEqual(NOT_LOGGED_IN);
+    expect(await countSessions()).toBe(0);
   });
 });
 
