@@ -1,7 +1,6 @@
 import bcrypt from 'bcrypt';
 import { pool } from '../src/db.js';
-
-const BCRYPT_COST = 12;
+import { BCRYPT_COST } from '../src/auth.js';
 
 const SEED_USERS = [
   { username: 'admin', fullName: 'Hostel Admin', role: 'admin', dietaryPref: null },

@@ -30,7 +30,17 @@ export function pickDatabaseUrl(env) {
   return url;
 }
 
+function requireEnv(env, name) {
+  const value = env[name];
+  if (!value) {
+    throw new Error(`${name} is not set. Copy .env.example to .env and fill it in.`);
+  }
+  return value;
+}
+
 export const config = {
   port: Number(process.env.PORT) || 4100,
+  isTest: Boolean(process.env.VITEST),
   databaseUrl: pickDatabaseUrl(process.env),
+  sessionSecret: requireEnv(process.env, 'SESSION_SECRET'),
 };
