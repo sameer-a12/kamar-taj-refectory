@@ -1,5 +1,8 @@
 import express from 'express';
 import { checkDb } from './db.js';
+import { sessionMiddleware } from './session.js';
+import { requireAuth } from './auth.js';
+import { authRouter, publicAuthRouter } from './routes/auth.js';
 
 export function createApp() {
   const app = express();
@@ -14,6 +17,14 @@ export function createApp() {
       res.status(503).json({ status: 'error', db: 'down' });
     }
   });
+
+  app.use(sessionMiddleware);
+
+  app.use(publicAuthRouter);
+
+  app.use('/api', requireAuth);
+
+  app.use(authRouter);
 
   app.use('/api', (req, res) => {
     res.status(404).json({ error: 'Not found' });
