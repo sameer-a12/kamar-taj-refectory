@@ -1,4 +1,6 @@
 import bcrypt from 'bcrypt';
+import request from 'supertest';
+import { config } from '../src/config.js';
 import { pool } from '../src/db.js';
 
 const TEST_BCRYPT_COST = 4;
@@ -24,4 +26,35 @@ export async function createUser({
     [username, fullName, passwordHash, role, dietaryPref],
   );
   return rows[0].id;
+}
+
+export async function createMeal({
+  createdBy,
+  mealType = 'lunch',
+  cutoffInHours = 1,
+  startInHours = 2,
+  endInHours = 3,
+}) {
+  const { rows } = await pool.query(
+    `WITH times AS (
+       SELECT now() + $3::float8 * interval '1 hour' AS cutoff_at,
+              now() + $4::float8 * interval '1 hour' AS serve_start,
+              now() + $5::float8 * interval '1 hour' AS serve_end
+     )
+     INSERT INTO meals (meal_date, meal_type, serve_start, serve_end, cutoff_at, created_by)
+     SELECT (serve_start AT TIME ZONE $6::text)::date, $2, serve_start, serve_end, cutoff_at, $1
+     FROM times
+     RETURNING id`,
+    [createdBy, mealType, cutoffInHours, startInHours, endInHours, config.appTimeZone],
+  );
+  return rows[0].id;
+}
+
+export async function loginAgent(app, username, password) {
+  const agent = request.agent(app);
+  const res = await agent.post('/api/auth/login').send({ username, password });
+  if (res.status !== 200) {
+    throw new Error(`Login as ${username} failed with status ${res.status}`);
+  }
+  return agent;
 }

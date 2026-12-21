@@ -42,9 +42,12 @@ function requireEnv(env, name) {
   return value;
 }
 
+const APP_TIME_ZONE = 'Asia/Kolkata';
+
 export const config = {
   port: Number(process.env.PORT) || 4100,
   isTest: isTestEnv(process.env),
   databaseUrl: pickDatabaseUrl(process.env),
   sessionSecret: requireEnv(process.env, 'SESSION_SECRET'),
+  appTimeZone: APP_TIME_ZONE,
 };
