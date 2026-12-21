@@ -13,6 +13,10 @@ const DATE_TIME_PATTERN =
 
 const DATE_TIME_FIELDS = ['serveStart', 'serveEnd', 'cutoffAt'];
 
+const MEAL_ID_PATTERN = /^[1-9]\d*$/;
+
+const MAX_INTEGER_ID = 2147483647;
+
 function isLeapYear(year) {
   return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 }
@@ -138,6 +142,73 @@ mealsRouter.post('/api/meals', requireRole('admin'), async (req, res) => {
   }
 
   res.status(201).json(meal);
+});
+
+mealsRouter.put('/api/meals/:mealId/choice', requireRole('student'), async (req, res) => {
+  const { mealId: rawMealId } = req.params;
+  if (!MEAL_ID_PATTERN.test(rawMealId) || Number(rawMealId) > MAX_INTEGER_ID) {
+    res.status(400).json({ error: 'mealId must be a positive whole number' });
+    return;
+  }
+  const mealId = Number(rawMealId);
+
+  const { optedIn } = req.body ?? {};
+  if (typeof optedIn !== 'boolean') {
+    res.status(400).json({ error: 'optedIn must be true or false' });
+    return;
+  }
+
+  const studentId = req.user.id;
+
+  const outcome = await withTransaction(async (client) => {
+    const { rows: userRows } = await client.query(
+      'SELECT dietary_pref FROM users WHERE id = $1 FOR UPDATE',
+      [studentId],
+    );
+    if (userRows.length === 0) {
+      return { status: 401, error: 'Not logged in' };
+    }
+
+    const { rows } = await client.query(
+      `INSERT INTO meal_choices (student_id, meal_id, opted_in, dietary_pref)
+       SELECT $1, m.id, $2, $3 FROM meals m
+       WHERE m.id = $4 AND m.cutoff_at > statement_timestamp()
+       ON CONFLICT (student_id, meal_id) DO UPDATE
+         SET opted_in = EXCLUDED.opted_in,
+             dietary_pref = EXCLUDED.dietary_pref,
+             updated_at = now()
+       RETURNING meal_id, opted_in, dietary_pref`,
+      [studentId, optedIn, userRows[0].dietary_pref, mealId],
+    );
+
+    if (rows.length === 0) {
+      const { rows: mealRows } = await client.query('SELECT 1 FROM meals WHERE id = $1', [mealId]);
+      if (mealRows.length === 0) {
+        return { status: 404, error: 'Meal not found' };
+      }
+      return { status: 409, error: 'Choices for this meal are locked (the cutoff has passed)' };
+    }
+
+    const choice = {
+      mealId: rows[0].meal_id,
+      optedIn: rows[0].opted_in,
+      dietaryPref: rows[0].dietary_pref,
+    };
+    await addLedgerEntry(client, {
+      eventType: 'choice_updated',
+      actorId: studentId,
+      studentId,
+      mealId,
+      details: { optedIn: choice.optedIn, dietaryPref: choice.dietaryPref },
+    });
+    return { status: 200, choice };
+  });
+
+  if (outcome.error) {
+    res.status(outcome.status).json({ error: outcome.error });
+    return;
+  }
+  res.json(outcome.choice);
 });
 
 mealsRouter.get('/api/meals', requireRole('student'), async (req, res) => {
