@@ -4,6 +4,7 @@ import { sessionMiddleware } from './session.js';
 import { requireAuth } from './auth.js';
 import { authRouter, publicAuthRouter } from './routes/auth.js';
 import { mealsRouter } from './routes/meals.js';
+import { meRouter } from './routes/me.js';
 
 export function createApp() {
   const app = express();
@@ -28,6 +29,8 @@ export function createApp() {
   app.use(authRouter);
 
   app.use(mealsRouter);
+
+  app.use(meRouter);
 
   app.use('/api', (req, res) => {
     res.status(404).json({ error: 'Not found' });
