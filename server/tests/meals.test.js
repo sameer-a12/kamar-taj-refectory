@@ -2,7 +2,7 @@ import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { pool } from '../src/db.js';
-import { createMeal, createUser, loginAgent, resetDb } from './helpers.js';
+import { countRows, createMeal, createUser, loginAgent, resetDb } from './helpers.js';
 
 const PASSWORD = 'correct-horse-battery';
 const NOT_LOGGED_IN = { error: 'Not logged in' };
@@ -38,11 +38,6 @@ beforeEach(async () => {
 afterAll(async () => {
   await pool.end();
 });
-
-async function countRows(table) {
-  const { rows } = await pool.query(`SELECT count(*)::int AS n FROM ${table}`);
-  return rows[0].n;
-}
 
 async function storedMeal(mealId) {
   const { rows } = await pool.query(

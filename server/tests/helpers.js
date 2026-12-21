@@ -50,6 +50,11 @@ export async function createMeal({
   return rows[0].id;
 }
 
+export async function countRows(table) {
+  const { rows } = await pool.query(`SELECT count(*)::int AS n FROM ${table}`);
+  return rows[0].n;
+}
+
 export async function loginAgent(app, username, password) {
   const agent = request.agent(app);
   const res = await agent.post('/api/auth/login').send({ username, password });
