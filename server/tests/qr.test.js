@@ -146,4 +146,20 @@ describe('QR tokens', () => {
       expect(verifyQrToken(bad, START), String(bad)).toEqual(INVALID);
     }
   });
+
+  it('refuses a valid token when the check time is not a finite number', () => {
+    const token = tokenAtStart();
+    expect(verifyQrToken(token, START).ok).toBe(true);
+
+    expect(verifyQrToken(token, NaN)).toEqual(INVALID);
+    expect(verifyQrToken(token, undefined)).toEqual(INVALID);
+    expect(verifyQrToken(token)).toEqual(INVALID);
+  });
+
+  it('throws a TypeError when a token is created without a finite time', () => {
+    expect(() => createQrToken({ studentId: STUDENT_ID, mealId: MEAL_ID })).toThrow(TypeError);
+    expect(() => createQrToken({ studentId: STUDENT_ID, mealId: MEAL_ID, nowMs: NaN })).toThrow(
+      TypeError,
+    );
+  });
 });

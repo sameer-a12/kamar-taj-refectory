@@ -27,12 +27,16 @@ function refuse(reason) {
   return { ok: false, reason };
 }
 
-export function createQrToken({ studentId, mealId, nowMs = Date.now() }) {
+export function createQrToken({ studentId, mealId, nowMs }) {
+  if (!Number.isFinite(nowMs)) {
+    throw new TypeError('createQrToken needs nowMs as a finite number');
+  }
   const window = windowFor(nowMs);
   return `${studentId}.${mealId}.${window}.${sign(studentId, mealId, window)}`;
 }
 
-export function verifyQrToken(token, nowMs = Date.now()) {
+export function verifyQrToken(token, nowMs) {
+  if (!Number.isFinite(nowMs)) return refuse('invalid');
   if (typeof token !== 'string') return refuse('invalid');
   const match = TOKEN_PATTERN.exec(token);
   if (!match) return refuse('invalid');
