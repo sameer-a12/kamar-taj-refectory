@@ -42,12 +42,28 @@ function requireEnv(env, name) {
   return value;
 }
 
+const MIN_QR_SECRET_LENGTH = 32;
+
+function requireQrSecret(env, sessionSecret) {
+  const secret = requireEnv(env, 'QR_SECRET');
+  if (secret.length < MIN_QR_SECRET_LENGTH) {
+    throw new Error(`QR_SECRET must be at least ${MIN_QR_SECRET_LENGTH} characters long.`);
+  }
+  if (secret === sessionSecret) {
+    throw new Error('QR_SECRET must be different from SESSION_SECRET.');
+  }
+  return secret;
+}
+
 const APP_TIME_ZONE = 'Asia/Kolkata';
+
+const sessionSecret = requireEnv(process.env, 'SESSION_SECRET');
 
 export const config = {
   port: Number(process.env.PORT) || 4100,
   isTest: isTestEnv(process.env),
   databaseUrl: pickDatabaseUrl(process.env),
-  sessionSecret: requireEnv(process.env, 'SESSION_SECRET'),
+  sessionSecret,
+  qrSecret: requireQrSecret(process.env, sessionSecret),
   appTimeZone: APP_TIME_ZONE,
 };
