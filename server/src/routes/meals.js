@@ -3,6 +3,7 @@ import { config } from '../config.js';
 import { query, withTransaction } from '../db.js';
 import { requireRole } from '../auth.js';
 import { addLedgerEntry } from '../ledger.js';
+import { createQrToken, tokenExpiresAtMs, windowFor } from '../qr.js';
 
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner'];
 
@@ -72,6 +73,13 @@ function findMealProblem(body) {
     return 'cutoffAt must be before serveStart';
   }
   return null;
+}
+
+function parseMealId(rawMealId) {
+  if (!MEAL_ID_PATTERN.test(rawMealId) || Number(rawMealId) > MAX_INTEGER_ID) {
+    return null;
+  }
+  return Number(rawMealId);
 }
 
 function toMeal(row) {
@@ -145,12 +153,11 @@ mealsRouter.post('/api/meals', requireRole('admin'), async (req, res) => {
 });
 
 mealsRouter.put('/api/meals/:mealId/choice', requireRole('student'), async (req, res) => {
-  const { mealId: rawMealId } = req.params;
-  if (!MEAL_ID_PATTERN.test(rawMealId) || Number(rawMealId) > MAX_INTEGER_ID) {
+  const mealId = parseMealId(req.params.mealId);
+  if (mealId === null) {
     res.status(400).json({ error: 'mealId must be a positive whole number' });
     return;
   }
-  const mealId = Number(rawMealId);
 
   const { optedIn } = req.body ?? {};
   if (typeof optedIn !== 'boolean') {
@@ -209,6 +216,31 @@ mealsRouter.put('/api/meals/:mealId/choice', requireRole('student'), async (req,
     return;
   }
   res.json(outcome.choice);
+});
+
+mealsRouter.get('/api/meals/:mealId/qr-token', requireRole('student'), async (req, res) => {
+  const mealId = parseMealId(req.params.mealId);
+  if (mealId === null) {
+    res.status(400).json({ error: 'mealId must be a positive whole number' });
+    return;
+  }
+
+  const { rows } = await query(
+    `SELECT statement_timestamp() AS now,
+            EXISTS (SELECT 1 FROM meals WHERE id = $1) AS meal_exists`,
+    [mealId],
+  );
+  if (!rows[0].meal_exists) {
+    res.status(404).json({ error: 'Meal not found' });
+    return;
+  }
+
+  const nowMs = rows[0].now.getTime();
+  const token = createQrToken({ studentId: req.user.id, mealId, nowMs });
+  res.json({
+    token,
+    expiresAt: new Date(tokenExpiresAtMs(windowFor(nowMs))).toISOString(),
+  });
 });
 
 mealsRouter.get('/api/meals', requireRole('student'), async (req, res) => {
