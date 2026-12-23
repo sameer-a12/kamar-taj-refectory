@@ -3,7 +3,14 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { pool } from '../src/db.js';
 import { tokenExpiresAtMs, verifyQrToken, windowFor } from '../src/qr.js';
-import { countRows, createMeal, createUser, loginAgent, resetDb } from './helpers.js';
+import {
+  countRows,
+  createMeal,
+  createUser,
+  databaseNowMs,
+  loginAgent,
+  resetDb,
+} from './helpers.js';
 
 const PASSWORD = 'correct-horse-battery';
 
@@ -22,11 +29,6 @@ beforeEach(async () => {
 afterAll(async () => {
   await pool.end();
 });
-
-async function databaseNowMs() {
-  const { rows } = await pool.query('SELECT statement_timestamp() AS now');
-  return rows[0].now.getTime();
-}
 
 describe('GET /api/meals/:mealId/qr-token', () => {
   it('gives a student a token for their own id and the meal, valid until expiresAt', async () => {

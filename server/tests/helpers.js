@@ -50,6 +50,19 @@ export async function createMeal({
   return rows[0].id;
 }
 
+export async function createChoice({ studentId, mealId, optedIn = true, dietaryPref = 'veg' }) {
+  await pool.query(
+    `INSERT INTO meal_choices (student_id, meal_id, opted_in, dietary_pref)
+     VALUES ($1, $2, $3, $4)`,
+    [studentId, mealId, optedIn, dietaryPref],
+  );
+}
+
+export async function databaseNowMs() {
+  const { rows } = await pool.query('SELECT statement_timestamp() AS now');
+  return rows[0].now.getTime();
+}
+
 export async function countRows(table) {
   const { rows } = await pool.query(`SELECT count(*)::int AS n FROM ${table}`);
   return rows[0].n;
