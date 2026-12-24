@@ -6,6 +6,7 @@ import { authRouter, publicAuthRouter } from './routes/auth.js';
 import { mealsRouter } from './routes/meals.js';
 import { meRouter } from './routes/me.js';
 import { checkInsRouter } from './routes/check-ins.js';
+import { adminRouter } from './routes/admin.js';
 
 export function createApp() {
   const app = express();
@@ -34,6 +35,8 @@ export function createApp() {
   app.use(meRouter);
 
   app.use(checkInsRouter);
+
+  app.use(adminRouter);
 
   app.use('/api', (req, res) => {
     res.status(404).json({ error: 'Not found' });
