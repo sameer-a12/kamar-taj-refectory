@@ -30,7 +30,7 @@ function isRealDate(year, month, day) {
   return year >= 1 && month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth(year, month);
 }
 
-function isValidDate(value) {
+export function isValidDate(value) {
   if (typeof value !== 'string') return false;
   const match = DATE_PATTERN.exec(value);
   if (!match) return false;
@@ -82,7 +82,7 @@ function parseMealId(rawMealId) {
   return Number(rawMealId);
 }
 
-function toMeal(row) {
+export function toMeal(row) {
   return {
     id: row.id,
     mealDate: row.meal_date,
