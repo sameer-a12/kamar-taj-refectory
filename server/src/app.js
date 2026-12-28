@@ -1,6 +1,8 @@
+import { fileURLToPath } from 'node:url';
 import express from 'express';
+import { config } from './config.js';
 import { checkDb } from './db.js';
-import { sessionMiddleware } from './session.js';
+import { createSessionMiddleware } from './session.js';
 import { requireAuth } from './auth.js';
 import { authRouter, publicAuthRouter } from './routes/auth.js';
 import { mealsRouter } from './routes/meals.js';
@@ -8,8 +10,31 @@ import { meRouter } from './routes/me.js';
 import { checkInsRouter } from './routes/check-ins.js';
 import { adminRouter } from './routes/admin.js';
 
-export function createApp() {
+const DEFAULT_CLIENT_DIR = fileURLToPath(new URL('../../client/dist', import.meta.url));
+
+const API_PATH = /^\/api(\/|$)/i;
+
+export function createApp({ production = config.isProduction, clientDir = DEFAULT_CLIENT_DIR } = {}) {
   const app = express();
+
+  if (production) {
+    app.set('trust proxy', 1);
+  }
+  app.locals.secureCookies = production;
+
+  const servePages = express.static(clientDir);
+  app.use((req, res, next) => {
+    if (API_PATH.test(req.path)) {
+      next();
+      return;
+    }
+    servePages(req, res, next);
+  });
+
+  app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
 
   app.use(express.json());
 
@@ -22,7 +47,7 @@ export function createApp() {
     }
   });
 
-  app.use(sessionMiddleware);
+  app.use(createSessionMiddleware({ secure: production }));
 
   app.use(publicAuthRouter);
 

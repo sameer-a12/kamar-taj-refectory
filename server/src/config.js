@@ -62,6 +62,7 @@ const sessionSecret = requireEnv(process.env, 'SESSION_SECRET');
 export const config = {
   port: Number(process.env.PORT) || 4100,
   isTest: isTestEnv(process.env),
+  isProduction: process.env.NODE_ENV === 'production',
   databaseUrl: pickDatabaseUrl(process.env),
   sessionSecret,
   qrSecret: requireQrSecret(process.env, sessionSecret),

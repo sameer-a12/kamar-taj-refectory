@@ -3,7 +3,7 @@ import bcrypt from 'bcrypt';
 import { Router } from 'express';
 import { query } from '../db.js';
 import { BCRYPT_COST, destroySession, toPublicUser } from '../auth.js';
-import { SESSION_COOKIE_NAME, SESSION_COOKIE_OPTIONS } from '../session.js';
+import { SESSION_COOKIE_NAME, sessionCookieOptions } from '../session.js';
 
 export const DUMMY_HASH = await bcrypt.hash(randomBytes(32).toString('hex'), BCRYPT_COST);
 
@@ -61,6 +61,6 @@ authRouter.get('/api/auth/me', (req, res) => {
 
 authRouter.post('/api/auth/logout', async (req, res) => {
   await destroySession(req);
-  res.clearCookie(SESSION_COOKIE_NAME, SESSION_COOKIE_OPTIONS);
+  res.clearCookie(SESSION_COOKIE_NAME, sessionCookieOptions(req.app.locals.secureCookies === true));
   res.status(204).end();
 });
